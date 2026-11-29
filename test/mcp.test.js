@@ -198,8 +198,10 @@ test('fixture library and light health tools', async () => {
     t.app.mcp.configure({ enabled: true });
     t.app.ofl.base = `http://127.0.0.1:${srv.address().port}/`;
     const found = JSON.parse((await t.call('find_fixture_type', { query: 'chauvet slimpar 64' })).text);
-    assert.strictEqual(found[0].key, key);
-    assert.strictEqual(found[0].exactMatch, true);
+    assert.match(found.note, /GDTF Share is not connected/);
+    assert.strictEqual(found.results[0].key, key);
+    assert.strictEqual(found.results[0].exactMatch, true);
+    assert.strictEqual(found.results[0].library, 'Open Fixture Library');
     let r = await t.call('add_fixture_type', { key, modes: ['4'] });
     assert.ok(r.error && /cannot/.test(r.text), 'operator may not change fixture types');
     t.app.mcp.configure({ role: 'admin' });

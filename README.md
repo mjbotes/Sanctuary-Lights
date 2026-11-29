@@ -13,7 +13,7 @@ A simple, free lighting controller for churches. It runs on a Mac, and volunteer
 - **Live screen for volunteers:** a big **GO** button steps through the service cue list. Scene buttons ("Pulpit", "Baptism", "Worship wash") switch on over anything. There is a master fader and a blackout button.
 - **Program screen:** tap lights on a stage map, then set intensity, colour (swatches or a colour picker), pan/tilt, zoom and haze. Save the result as a cue or a scene.
 - **Output:** Art-Net, sACN (E1.31), and USB DMX widgets of the Enttec DMX USB Pro type (found automatically, no driver needed on a Mac).
-- **Fixture types:** generic LED pars, dimmers, moving heads and hazers built in. **Search the Open Fixture Library** by name (about 650 lights, pixel bars included) on the Patch tab or in the setup wizard, import a **GDTF** or OFL file, or type your own from the light's manual.
+- **Fixture types:** generic LED pars, dimmers, moving heads and hazers built in. **Search by name** on the Patch tab or in the setup wizard: the **Open Fixture Library** (about 650 lights, pixel bars included, works offline) and, with a free account, **GDTF Share** (thousands more, most made by the manufacturers). Or import a **GDTF** or OFL file, or type your own from the light's manual.
 - **Follow the band by sound:** no tracks or click? The app listens to a desk feed or a microphone, finds the beat for effects and busking, and makes the lights bigger when the music is (only in worship, never during the sermon). See [the guide](public/docs/follow-the-band.md).
 - **Light health:** a guided **pre-service check** blinks each light in turn so someone can tap *Works* or what's wrong. Problems stay listed (and in the service report) until fixed, and you get hours-on counts and cleaning reminders. See [the guide](public/docs/light-health.md).
 - **Setup wizard and test page:** a few questions on first start, then one screen that shows whether DMX, MIDI, OSC, ProPresenter, timecode and audio are working, blinks each light, and plays test tones.
@@ -169,6 +169,8 @@ In **Cues & Scenes** every cue has:
 ## Importing fixture types (GDTF, Open Fixture Library)
 
 **Search:** type a light's name in the search box under *Patch → Fixture types* (or in the setup wizard). The list of the Open Fixture Library's fixtures ships with the app (`lib/data/ofl-index.json`, rebuilt with `scripts/build-ofl-index.js`), so searching works offline; the chosen fixture is downloaded from GitHub once and then kept in the data folder. Fixture data © the Open Fixture Library contributors, MIT licence.
+
+**GDTF Share:** connect a free gdtf-share.com account under the search box (Patch → Fixture types). Searches then include its list of fixture types (refreshed every 2 hours, never used when older than 24 hours, one entry per fixture type with its newest revision, marked as made by the manufacturer or a user). Chosen files are downloaded through the GDTF Share public API and cached for at most 24 hours. The account is stored in `gdtf-share.json` in the data folder (mode 600) and is never sent to the screens. **Powered by GDTF.**
 
 **Patch → Import fixture file…** takes `.gdtf` files (from the manufacturer or gdtf-share.com) and Open Fixture Library `.json` files (open-fixture-library.org → a fixture → *Download → OFL JSON*). Choose the modes you want, and they appear in the list of fixture types, with colour wheels, CMY, gobo, prism, shutter and fine channels understood. MVR files with embedded GDTF bring their types in automatically.
 

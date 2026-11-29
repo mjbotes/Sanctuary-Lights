@@ -19,6 +19,7 @@
 | **Follow mode** | Manual / Hybrid / Auto: how much the tracks are in charge. |
 | **GDTF** | A file describing a fixture type; manufacturers publish them. |
 | **Open Fixture Library** | A free, shared list of fixture types (open-fixture-library.org). Search it on the Patch tab. |
+| **GDTF Share** | The free online library of GDTF files (gdtf-share.com), most made by the manufacturers. Connect an account on the Patch tab to search it. |
 | **Group** | A named set of lights, e.g. *Front wash*. |
 | **Guide cue** | A spoken "Verse", "Chorus" that the band hears a bar before a section. |
 | **Hold** | Ignore the tracks until it's pressed again. |

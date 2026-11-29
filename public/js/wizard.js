@@ -1,8 +1,8 @@
 // First-run setup wizard: name, how the lights are connected, which lights there are, and what
 // tells the lights when to change. Opens by itself on a new, empty show (admins only), and from
 // the Setup tab at any time.
-import { $, S, act, authHeaders, h, on, toast } from './core.js';
-import { oflPick } from './lighting.js';
+import { $, S, act, h, on, toast } from './core.js';
+import { fixtureRow, oflPick, searchFixtures } from './lighting.js';
 
 const STEPS = ['Welcome', 'Connection', 'Lights', 'Cues from', 'Done'];
 let step = 0;
@@ -74,11 +74,11 @@ function stepLights() {
       timer = setTimeout(async () => {
         const q = find.value.trim();
         if (q.length < 2) return results.replaceChildren();
-        const j = await fetch(`/api/ofl/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() }).then((r) => r.json()).catch(() => null);
+        const j = await searchFixtures(q).catch(() => null);
         if (!j || !j.ok) return results.replaceChildren(h('p', { className: 'hint' }, (j && j.error) || 'Search failed'));
-        results.replaceChildren(...(j.results.length ? j.results.slice(0, 6).map((f) => h('button', { type: 'button', className: 'oflrow',
-          onclick: (e) => oflPick(f, e.currentTarget, (added) => { if (added && added[0]) choice.profile = added[0].id; setTimeout(render, 300); }) },
-        h('b', {}, f.name), h('span', {}, f.manufacturer), h('small', {}, `${f.modes.length} mode${f.modes.length === 1 ? '' : 's'}`))) : [h('p', { className: 'hint' }, 'Nothing found.')]));
+        results.replaceChildren(...(j.results.length ? j.results.slice(0, 6).map((f) => fixtureRow(f,
+          (e) => oflPick(f, e.currentTarget, (added) => { if (added && added[0]) choice.profile = added[0].id; setTimeout(render, 300); })))
+          : [h('p', { className: 'hint' }, 'Nothing found.')]));
       }, 200);
     } });
   const count = h('input', { type: 'number', min: 1, max: 64, value: 4, style: { width: '70px' } });
