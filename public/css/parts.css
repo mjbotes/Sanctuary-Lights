@@ -161,3 +161,10 @@ body[data-role="volunteer"] #practiceBtn { display: none; }
 .oflsearch input, .wz-body .oflsearch input { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; color: var(--text); box-sizing: border-box; }
 #soundBox label.check { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; }
 #soundBox select { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--text); }
+.oflrow .src { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 10px; font-weight: 600; letter-spacing: .02em; background: var(--panel); border: 1px solid var(--line); }
+.oflrow .src.gdtf { color: #9fd0ff; border-color: #2c4a66; }
+.oflrow .src.gdtf.manuf { color: #8ee0a8; border-color: #2c5a3c; }
+.gdtf-off summary { cursor: pointer; color: var(--muted); font-size: 13px; margin: 2px 0 6px; }
+.gdtf-off input { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; color: var(--text); flex: 1; min-width: 120px; }
+.gdtf-on { align-items: center; gap: 8px; font-size: 13px; color: var(--go); margin: 2px 0 6px; }
+.gdtf-on .powered, .powered { color: var(--muted); }

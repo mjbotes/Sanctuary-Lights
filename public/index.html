@@ -343,7 +343,8 @@
       <div class="panel">
         <div class="panelhead"><h2>Fixture types</h2><label class="btn small primary">Import GDTF / OFL…<input type="file" id="fixtureFile" accept=".gdtf,.json" multiple hidden></label></div>
         <div class="oflsearch"><input id="oflQuery" type="search" placeholder="Find your light: e.g. Chauvet SlimPAR, Rogue R2 Wash…" autocomplete="off"><div id="oflResults" class="oflresults"></div></div>
-        <p class="hint">Searches the free <b>Open Fixture Library</b> (about 650 lights); adding one needs the internet once. Not there? Import a file from <b>gdtf-share.com</b> (GDTF) or <b>open-fixture-library.org</b> (download "OFL JSON"). Either way you get the right channels, colour wheels, gobos and shutter settings.</p>
+        <div id="gdtfBox"></div>
+        <p class="hint">Searches the free <b>Open Fixture Library</b> (about 650 lights) and, once connected, <b>GDTF Share</b> (the manufacturers' own files). Adding a light needs the internet once. Or import a <code>.gdtf</code> / OFL <code>.json</code> file. You get the right channels, colour wheels, gobos and shutter settings.</p>
         <div id="profileList"></div>
         <form id="profForm" class="form">
           <h3 id="profFormTitle">New fixture type</h3>

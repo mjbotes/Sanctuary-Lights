@@ -59,21 +59,35 @@ export function chooseModes(found, onDone) {
   dlg.showModal();
 }
 
-// ----- Open Fixture Library search ---------------------------------------------------
+// ----- fixture library search (Open Fixture Library + GDTF Share) ------------------------
+// One result row: name, maker, where it comes from (GDTF Share files say who made them)
+export function fixtureRow(f, onclick) {
+  const src = f.source === 'gdtf'
+    ? h('span', { className: `src gdtf${f.madeBy === 'manufacturer' ? ' manuf' : ''}`, title: f.madeBy === 'manufacturer' ? 'GDTF Share: made by the manufacturer' : 'GDTF Share: made by a user' }, f.madeBy === 'manufacturer' ? 'GDTF · manufacturer' : 'GDTF · user')
+    : h('span', { className: 'src ofl', title: 'Open Fixture Library' }, 'OFL');
+  const extra = [f.categories && f.categories.length ? f.categories.join(', ') : '', `${f.modes.length} mode${f.modes.length === 1 ? '' : 's'}`, f.rating ? `★ ${f.rating.toFixed(1)}` : ''].filter(Boolean).join(' · ');
+  return h('button', { type: 'button', className: 'oflrow', title: f.modes.join(', '), onclick },
+    h('b', {}, f.name), h('span', {}, f.manufacturer), h('small', {}, src, ' ', extra));
+}
+
+export async function searchFixtures(q) {
+  return fetch(`/api/fixtures/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() }).then((r) => r.json());
+}
+
 let oflTimer = null;
 async function oflSearch() {
   const q = $('#oflQuery').value.trim();
   const box = $('#oflResults');
   if (q.length < 2) return box.replaceChildren();
+  box.replaceChildren(h('p', { className: 'hint' }, 'Searching…'));
   try {
-    const j = await fetch(`/api/ofl/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() }).then((r) => r.json());
+    const j = await searchFixtures(q);
+    if ($('#oflQuery').value.trim() !== q) return; // typed on
     if (!j.ok) return box.replaceChildren(h('p', { className: 'hint' }, j.error || 'Search failed'));
-    if (!j.results.length) return box.replaceChildren(h('p', { className: 'hint' }, `Nothing found for "${q}". Try only the model name, or make the fixture type by hand below.`));
-    const close = !j.results[0].exact;
+    if (!j.results.length) return box.replaceChildren(h('p', { className: 'hint' }, `Nothing found for "${q}". Try only the model name${j.gdtf && j.gdtf.connected ? '' : ', connect GDTF Share below for thousands more lights,'} or make the fixture type by hand below.`));
     box.replaceChildren(
-      ...(close ? [h('p', { className: 'hint' }, `No exact match for "${q}". Close ones:`)] : []),
-      ...j.results.slice(0, 12).map((f) => h('button', { className: 'oflrow', title: f.modes.join(', '), onclick: (e) => oflPick(f, e.currentTarget) },
-        h('b', {}, f.name), h('span', {}, f.manufacturer), h('small', {}, `${f.categories.join(', ')} · ${f.modes.length} mode${f.modes.length === 1 ? '' : 's'}`))));
+      ...(!j.results[0].exact ? [h('p', { className: 'hint' }, `No exact match for "${q}". Close ones:`)] : []),
+      ...j.results.slice(0, 15).map((f) => fixtureRow(f, (e) => oflPick(f, e.currentTarget))));
   } catch {
     box.replaceChildren(h('p', { className: 'hint' }, 'Search failed'));
   }
@@ -81,7 +95,7 @@ async function oflSearch() {
 export async function oflPick(f, btn, onDone) {
   if (btn) btn.disabled = true;
   try {
-    const j = await fetch('/api/ofl/profiles', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ key: f.key }) }).then((r) => r.json());
+    const j = await fetch('/api/fixtures/profiles', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ key: f.key }) }).then((r) => r.json());
     if (!j.ok) return toast(j.error, true);
     chooseModes(j.profiles, onDone);
   } catch {
@@ -92,8 +106,45 @@ export async function oflPick(f, btn, onDone) {
 }
 $('#oflQuery').addEventListener('input', () => {
   clearTimeout(oflTimer);
-  oflTimer = setTimeout(oflSearch, 200);
+  oflTimer = setTimeout(oflSearch, 250);
 });
+
+// GDTF Share account: connect once, then searches include the manufacturers' own files
+function renderGdtf() {
+  const box = $('#gdtfBox');
+  if (!box || !S.show) return;
+  const g = S.gdtf || {};
+  if (g.connected) {
+    const when = g.updated ? new Date(g.updated).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    return box.replaceChildren(h('div', { className: 'row wrap gdtf-on' },
+      h('span', {}, `● GDTF Share: ${g.count.toLocaleString()} lights · signed in as ${g.user}${when ? ` · list from ${when}` : ''}`),
+      g.error ? h('span', { className: 'err' }, g.error) : '',
+      h('button', { type: 'button', className: 'btn tiny', onclick: () => post('/api/gdtf/disconnect', {}).then(() => toast('GDTF Share disconnected')) }, 'Disconnect'),
+      h('small', { className: 'powered' }, 'Powered by GDTF')));
+  }
+  const user = h('input', { placeholder: 'User name', autocomplete: 'username' });
+  const pass = h('input', { type: 'password', placeholder: 'Password', autocomplete: 'current-password' });
+  const go = h('button', { type: 'button', className: 'btn small', onclick: async () => {
+    go.disabled = true;
+    go.textContent = 'Connecting… (getting the list)';
+    const j = await post('/api/gdtf/connect', { user: user.value, password: pass.value });
+    go.disabled = false;
+    go.textContent = 'Connect';
+    if (j && j.ok) { toast(`GDTF Share connected: ${j.count.toLocaleString()} lights`); oflSearch(); } else toast((j && j.error) || 'Could not connect', true);
+  } }, 'Connect');
+  box.replaceChildren(h('details', { className: 'gdtf-off' },
+    h('summary', {}, 'Not there? Add GDTF Share: thousands more lights, made by the manufacturers'),
+    h('p', { className: 'hint' }, 'GDTF Share is free. Make an account at gdtf-share.com, then sign in here once. The password is kept only on this computer, so the app can sign in again when it needs to. Powered by GDTF.'),
+    h('div', { className: 'row wrap' }, user, pass, go)));
+}
+async function post(url, body) {
+  try {
+    return await fetch(url, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+  } catch {
+    return null;
+  }
+}
+on('state', renderGdtf);
 
 // ----- tracking cue list --------------------------------------------------------------
 $('#trackingToggle').addEventListener('change', (e) => act('settings.update', { settings: { tracking: e.target.checked } }));

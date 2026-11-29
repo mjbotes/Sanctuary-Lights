@@ -26,7 +26,19 @@ On the **Patch** tab, under **Add lights**:
 
 The built-in types cover common LED pars, dimmers, moving heads and hazers. For anything else:
 
-- **Search the library:** type your light's name in the box under *Fixture types* (e.g. *Chauvet SlimPAR*, *Rogue R2 Wash*, *ADJ Mega Par*). It searches the free **Open Fixture Library** (about 650 lights). Tap your light and tick the mode it is set to. Adding a light needs the internet once; after that it's kept on the computer. Pixel bars and LED panels with many cells are included: all their cells show the light's colour.
+- **Search the library:** type your light's name in the box under *Fixture types* (e.g. *Chauvet SlimPAR*, *Rogue R2 Wash*, *ADJ Mega Par*). It searches the free **Open Fixture Library** (about 650 lights) and, once connected, **GDTF Share** (thousands more, most made by the manufacturers themselves). Tap your light and tick the mode it is set to. Adding a light needs the internet once; after that it's kept on the computer. Pixel bars and LED panels with many cells are included: all their cells show the light's colour.
+
+  Each result says where it comes from:
+  - **GDTF · manufacturer:** the maker's own file. The best choice when there is one.
+  - **GDTF · user:** made by another user of GDTF Share. Usually fine; check the mode's channels against the manual.
+  - **OFL:** from the Open Fixture Library.
+
+- **Connect GDTF Share (once, free):**
+  1. Make an account at **gdtf-share.com**.
+  2. On the Patch tab, under the search box, open **Not there? Add GDTF Share…**, type the user name and password and tap **Connect**. Getting the list of lights the first time takes a moment.
+  3. From then on, every search includes GDTF Share. The list is refreshed every 2 hours while you use it. Without the internet for more than a day, GDTF Share results are left out (their rules) until it is back; lights you already added keep working.
+
+  The password is kept only on the lighting computer (readable only by its user, never in the show file or on other screens), so the app can sign in again when GDTF Share asks. **Disconnect** forgets it. *Powered by GDTF.*
 - **Import GDTF / OFL…** (Patch → Fixture types) takes:
   - a `.gdtf` file from the manufacturer or gdtf-share.com
   - an Open Fixture Library `.json` file: on open-fixture-library.org, find your light and choose *Download → OFL JSON*
