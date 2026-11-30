@@ -87,10 +87,22 @@ async function oflSearch() {
     if (!j.results.length) return box.replaceChildren(h('p', { className: 'hint' }, `Nothing found for "${q}". Try only the model name${j.gdtf && j.gdtf.connected ? '' : ', connect GDTF Share below for thousands more lights,'} or make the fixture type by hand below.`));
     box.replaceChildren(
       ...(!j.results[0].exact ? [h('p', { className: 'hint' }, `No exact match for "${q}". Close ones:`)] : []),
-      ...j.results.slice(0, 15).map((f) => fixtureRow(f, (e) => oflPick(f, e.currentTarget))));
+      ...j.results.slice(0, 15).map((f) => fixtureRow(f, (e) => oflPick(f, e.currentTarget, useForAdding))));
   } catch {
     box.replaceChildren(h('p', { className: 'hint' }, 'Search failed'));
   }
+}
+// After adding a type from the library on the Patch tab: it becomes the type to add lights with
+function useForAdding(added) {
+  if (!added || !added[0]) return;
+  S.addProfileNext = added[0].id;
+  const sel = $('#addProfile');
+  if (sel && [...sel.options].some((o) => o.value === added[0].id)) {
+    sel.value = added[0].id;
+    sel.dispatchEvent(new Event('input'));
+  }
+  $('#addForm').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  toast(`"${added[0].name}" is ready: choose how many, and tap Add.`);
 }
 export async function oflPick(f, btn, onDone) {
   if (btn) btn.disabled = true;

@@ -15,6 +15,7 @@
 ## One light doesn't work, or does the wrong thing
 
 - **Blink** it on the test page. Does another light blink instead? The **address** on the light doesn't match the patch.
+- Is there a warning above the list on the Patch tab? Two lights share DMX channels: tap **Fix addresses**, then set the moved light to its new address (the sheet shows it).
 - Does it come on in a strange colour, or move by itself? The light's **mode** (number of channels) doesn't match the fixture type. Change the mode on the light, or the type on the Patch tab.
 - Is the light aimed at a screen with **Block** on? It's switched off on purpose (it shows red in 3D).
 - Check the DMX cable and the terminator at the end of the chain.

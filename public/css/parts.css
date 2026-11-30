@@ -168,3 +168,30 @@ body[data-role="volunteer"] #practiceBtn { display: none; }
 .gdtf-off input { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; color: var(--text); flex: 1; min-width: 120px; }
 .gdtf-on { align-items: center; gap: 8px; font-size: 13px; color: var(--go); margin: 2px 0 6px; }
 .gdtf-on .powered, .powered { color: var(--muted); }
+
+/* USB-DMX interfaces (Setup → Output) */
+.usblist { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
+.usbrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+.usbrow .dot { width: 10px; height: 10px; border-radius: 50%; background: #444; flex: none; }
+.usbrow .dot.ok { background: var(--go); box-shadow: 0 0 6px var(--go); }
+.usbrow .dot.wait { background: var(--accent); }
+.usbrow select, .usbrow input { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color: var(--text); }
+.usbrow .usbmsg { flex-basis: 100%; color: var(--muted); }
+.hint.warn { color: var(--accent); }
+
+/* Patch: adding lights, clashes, address sheet */
+.addpreview { min-height: 2.6em; margin: 2px 0 8px; }
+.addpreview .warn { color: var(--accent); }
+.patchwarn { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 10px; margin: 0 0 8px; border-radius: 8px; background: rgba(242,179,61,.12); border: 1px solid rgba(242,179,61,.4); color: var(--accent); }
+.tbl.sheet td, .tbl.sheet th { padding: 5px 8px; }
+.tbl.sheet .dips span { display: inline-block; width: 14px; text-align: center; color: var(--muted); }
+.tbl.sheet .dips span.on { color: var(--text); }
+@media print {
+  body.printing-sheet * { visibility: hidden; }
+  body.printing-sheet #sheetBody, body.printing-sheet #sheetBody * { visibility: visible; color: #000 !important; }
+  body.printing-sheet #sheetBody { position: fixed; left: 0; top: 0; width: 100%; }
+  body.printing-sheet #sheetBody .hint { display: block; }
+}
+.form .usbrow label, .usbrow label { display: flex; flex-direction: row; flex: none; align-items: center; gap: 6px; margin: 0; }
+.usbrow label input { width: 70px; }
+.tbl.sheet .dips { white-space: nowrap; }

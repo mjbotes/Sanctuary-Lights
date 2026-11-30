@@ -68,20 +68,46 @@ async function act(type, payload = {}) {
 
 // Throttle continuous controls (faders) so we send at most ~25 updates/s per control.
 const pending = new Map();
+// Sends every 30 ms while you drag, without waiting for each answer (that made faders feel slow on
+// Wi-Fi), at most 2 at a time. Because two requests can overtake each other, the final value is
+// sent once more when the drag settles, so the lights always end where the fader is.
 function actThrottled(key, type, payload) {
-  const p = pending.get(key);
-  if (p) {
-    p.payload = payload;
-    return;
+  let p = pending.get(key);
+  if (!p) {
+    p = { payload: null, type, inflight: 0, last: 0, timer: null, sent: null, overlapped: false };
+    pending.set(key, p);
   }
-  const entry = { payload };
-  pending.set(key, entry);
-  act(type, payload).finally(() =>
-    setTimeout(() => {
+  p.payload = payload;
+  p.type = type;
+  if (p.timer) return;
+  const fire = () => {
+    p.timer = null;
+    if (!p.payload) return;
+    if (p.inflight >= 2) {
+      p.timer = setTimeout(fire, 15);
+      return;
+    }
+    const pl = p.payload;
+    p.payload = null;
+    p.sent = pl;
+    if (p.inflight) p.overlapped = true;
+    p.inflight++;
+    p.last = performance.now();
+    act(p.type, pl).finally(() => {
+      p.inflight--;
+      if (p.inflight || p.payload || p.timer) return;
+      if (p.overlapped) {
+        p.overlapped = false;
+        p.payload = p.sent;
+        p.timer = setTimeout(fire, 60);
+        return;
+      }
       pending.delete(key);
-      if (entry.payload !== payload) actThrottled(key, type, entry.payload);
-    }, 40)
-  );
+    });
+  };
+  const wait = 30 - (performance.now() - p.last);
+  if (wait <= 0 && p.inflight < 2) fire();
+  else p.timer = setTimeout(fire, Math.max(wait, 10));
 }
 
 // Tiny event bus: other modules react to updates from the server.
@@ -89,14 +115,43 @@ const listeners = {};
 function on(event, fn) {
   (listeners[event] ||= []).push(fn);
 }
+// window.SL_TIMING = {} in the browser console collects how long each handler takes (finding slowness)
 function emit(event, data) {
+  const timing = window.SL_TIMING;
   for (const fn of listeners[event] || []) {
     try {
+      if (timing) {
+        const t0 = performance.now();
+        fn(data);
+        const k = `${event}: ${fn.name || fn.toString().slice(0, 60)}`;
+        timing[k] = (timing[k] || 0) + performance.now() - t0;
+        continue;
+      }
       fn(data);
     } catch (e) {
       console.error(`Error while handling "${event}":`, e);
     }
   }
+}
+
+// Updates from the server are drawn at most once per screen refresh: a burst of updates (dragging
+// a fader, a busy cue stack, several saves at once) becomes one redraw with the newest data.
+// Order is kept: state, then runtime, then live. A hidden window redraws a few times a second.
+const ORDER = ['state', 'runtime', 'live'];
+const pendingEmit = new Map();
+let flushQueued = false;
+function flushEmits() {
+  flushQueued = false;
+  const batch = new Map(pendingEmit);
+  pendingEmit.clear();
+  for (const ev of ORDER) if (batch.has(ev)) emit(ev, batch.get(ev));
+}
+function emitSoon(event, data) {
+  pendingEmit.set(event, data);
+  if (flushQueued) return;
+  flushQueued = true;
+  if (document.hidden) setTimeout(flushEmits, 250);
+  else requestAnimationFrame(flushEmits);
 }
 
 function connect() {
@@ -125,16 +180,16 @@ function connect() {
     S.gdtf = d.gdtf || null;
     for (const id of [...S.sel]) if (!S.show.fixtures.some((f) => f.id === id)) S.sel.delete(id);
     $('#outErr').textContent = d.outputError || '';
-    emit('state', d);
+    emitSoon('state', d);
   });
   es.addEventListener('runtime', (e) => {
     S.runtime = JSON.parse(e.data);
-    emit('runtime');
+    emitSoon('runtime');
   });
   es.addEventListener('snapshot', (e) => emit('snapshot', JSON.parse(e.data)));
   es.addEventListener('live', (e) => {
     S.live = JSON.parse(e.data);
-    emit('live');
+    emitSoon('live');
   });
   es.onopen = () => $('#conn').classList.remove('off');
   es.onerror = () => $('#conn').classList.add('off');
