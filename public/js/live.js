@@ -31,15 +31,23 @@ function renderRuntime() {
   $('#goBtn').disabled = !next;
   $('#backBtn').disabled = i < 0;
   const list = $('#liveCues');
-  list.replaceChildren(
+  // The cue list and look list only change with the show or the current cue / look, not with every
+  // fader move: skip rebuilding them otherwise.
+  const sameShow = renderRuntime.show === S.show;
+  renderRuntime.show = S.show;
+  const rebuildCues = !sameShow || renderRuntime.cueIndex !== i;
+  renderRuntime.cueIndex = i;
+  if (rebuildCues) list.replaceChildren(
     ...cues.map((c, n) =>
       h('div', { className: `cuerow${n === i ? ' cur' : ''}${n === i + 1 ? ' next' : ''}`, onclick: () => act('cue.goto', { id: c.id }) },
         h('span', { className: 'n' }, n + 1), h('span', {}, c.name), h('span', { className: 'f' }, `${c.fade}s`))
     )
   );
-  const curRow = list.querySelector('.cur');
-  if (curRow) curRow.scrollIntoView({ block: 'nearest' });
-  for (const r of $$('#cueTable tr')) r.classList.toggle('cur', r.dataset.index === String(i));
+  if (rebuildCues) {
+    const curRow = list.querySelector('.cur');
+    if (curRow) curRow.scrollIntoView({ block: 'nearest' });
+    for (const r of $$('#cueTable tr')) r.classList.toggle('cur', r.dataset.index === String(i));
+  }
 
   const gm = $('#gm');
   if (!gm.dragging) gm.value = Math.round(S.runtime.gm * 1000);
@@ -53,7 +61,9 @@ function renderRuntime() {
   if (S.tab === 'program') syncControlValues();
   renderSongLive();
   updateBusk();
-  renderLooks();
+  const lookKey = `${JSON.stringify(S.runtime.base)}|${S.runtime.songId}|${S.runtime.sectionId}`;
+  if (!sameShow || renderRuntime.lookKey !== lookKey) renderLooks();
+  renderRuntime.lookKey = lookKey;
   updatePads();
   updateFxLive();
   if (S.tab === 'fx') renderFxSel();

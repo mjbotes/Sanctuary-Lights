@@ -46,19 +46,25 @@ function makeDraggable(node, stage, f) {
   });
 }
 function renderLive() {
-  for (const node of $$('.stage .fx')) {
+  // Only the stage on the tab you are looking at, and only lights whose colour changed
+  for (const node of $$('.tab.on .stage .fx')) {
     const l = S.live.fixtures[node.dataset.id];
     if (!l) continue;
     const [r, g, b] = l.c;
-    const dot = node.firstChild;
-    dot.style.background = `rgb(${r},${g},${b})`;
-    const glow = Math.max(r, g, b);
-    dot.style.boxShadow = glow > 8 ? `0 0 ${6 + glow / 10}px rgba(${r},${g},${b},.8)` : 'none';
-    node.classList.toggle('prog', !!S.runtime.programmer[node.dataset.id]);
+    const key = `${r},${g},${b}`;
+    if (node._c !== key) {
+      node._c = key;
+      const dot = node.firstChild;
+      dot.style.background = `rgb(${key})`;
+      const glow = Math.max(r, g, b);
+      dot.style.boxShadow = glow > 8 ? `0 0 ${6 + glow / 10}px rgba(${key},.8)` : 'none';
+    }
+    const prog = !!S.runtime.programmer[node.dataset.id];
+    if (node._p !== prog) { node._p = prog; node.classList.toggle('prog', prog); }
   }
   $('#cueProgress').style.width = pct(S.live.cueProgress);
   for (const d of $$('.beatdot')) d.style.opacity = (1 - (S.live.beat ?? 0) * 0.85).toFixed(2);
-  for (const card of $$('#liveScenes .scene')) {
+  if (S.tab === 'live') for (const card of $$('#liveScenes .scene')) {
     const lvl = S.live.sceneLevels[card.dataset.id] || 0;
     card.classList.toggle('on', lvl > 0);
     card.querySelector('.fill').style.opacity = (lvl * 0.35).toFixed(3);

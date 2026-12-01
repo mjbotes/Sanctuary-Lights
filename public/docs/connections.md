@@ -6,9 +6,20 @@ Everything here is in the **Setup** tab. **Save output settings** applies change
 
 | You have… | Do this |
 |---|---|
-| **USB-DMX interface** (Enttec DMX USB Pro or a compatible "Pro" box) | Tick **USB-DMX interface** and plug it in. It's found automatically, and reconnects if it's unplugged. A Mac needs no driver (the FTDI driver is built into macOS); Windows gets it from Windows Update. Choose which **universe** it sends. |
+| **USB-DMX interface** (Enttec DMX USB Pro or a compatible "Pro" box) | Tick **USB-DMX interface** and plug it in. It's found automatically, and reconnects if it's unplugged. A Mac needs no driver (the FTDI driver is built into macOS); Windows gets it from Windows Update. It sends universe 1; for more universes, add more interfaces (below). |
 | **Art-Net node**, or lights with Art-Net | Tick **Art-Net**. Leave *Send to* as `255.255.255.255` (every node on the network), or type the node's IP address. Most nodes call the first universe **0**, which is the default. |
 | **sACN node**, or a console receiving sACN | Tick **sACN** and choose the network port the node is on. Leave *Unicast* empty unless your node needs it. |
+
+### More than one USB-DMX interface
+
+One interface sends one **universe** (512 channels: about 40 moving heads, or 100 LED pars). For more lights, or a second DMX line (e.g. one at the front of house, one on stage), use one interface per universe:
+
+1. Setup → Output → **USB-DMX interfaces** → **+ Another interface**. It gets the next universe; change it if you like.
+2. Plug the boxes in. Each **Automatic** interface takes a different box. The dot turns green when it's sending.
+3. Tap **Blink its lights** to see which box drives which lights. Swapped? Choose each box by name in its menu instead of *Automatic* (tap **↻ Look for boxes** after plugging one in).
+4. Patch the lights onto the right universe. A warning shows if lights are on a universe that no interface sends.
+
+You can use USB, Art-Net and sACN at the same time: every universe goes out of all of them that are ticked.
 
 **Not supported:** cheap "Open DMX" USB cables and uDMX sticks. Use a "Pro"-type interface or a network node.
 

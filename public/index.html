@@ -325,15 +325,18 @@
         <div class="panelhead"><h2>Add lights</h2></div>
         <form id="addForm" class="form">
           <label>Type <select name="profile" id="addProfile"></select></label>
+          <p class="hint" style="margin-top:-4px">Not in the list? <button type="button" class="linkbtn" id="findLightType">Search thousands of lights by name</button></p>
           <label>Name <input name="name" placeholder="e.g. Front wash"></label>
           <div class="row">
             <label>How many <input name="count" type="number" min="1" max="128" value="1"></label>
             <label>Universe <input name="universe" type="number" min="1" value="1"></label>
             <label>Start address <input name="address" type="number" min="1" max="512" placeholder="auto"></label>
           </div>
+          <p class="hint addpreview" id="addPreview"></p>
           <button class="btn primary">Add</button>
         </form>
-        <div class="panelhead"><h2>Patched lights</h2><button class="btn small" id="arrangeBtn">Arrange stage</button></div>
+        <div class="panelhead"><h2>Patched lights</h2><div class="row"><button class="btn small" id="sheetBtn" title="What to set on each light: address, mode and DIP switches. Printable.">Address sheet</button><button class="btn small" id="arrangeBtn">Arrange stage</button></div></div>
+        <div id="patchWarn"></div>
         <div id="arrangeWrap" hidden>
           <p class="hint">Drag lights to where they hang in the room. Top = back of stage.</p>
           <div id="arrangeStage" class="stage"></div>
@@ -417,11 +420,9 @@
             <label>Priority <input name="sacnPriority" type="number" min="0" max="200"></label>
           </fieldset>
           <fieldset>
-            <legend><label class="check"><input type="checkbox" name="enttec"> USB-DMX interface (Enttec DMX USB Pro or compatible)</label></legend>
-            <div id="usbStatus" class="hint"></div>
-            <label>Device <input name="enttecPort" placeholder="Automatic (leave empty)"></label>
-            <label>Universe to send <input name="enttecUniverse" type="number" min="1"></label>
-            <p class="hint">Plug it in and tick the box: it is found automatically, and reconnects if it is unplugged. No driver is needed on a Mac (macOS has the FTDI driver built in); Windows installs it through Windows Update. Not supported: simple "Open DMX" cables and uDMX sticks. Use an Art-Net or sACN node for those.</p>
+            <legend><label class="check"><input type="checkbox" name="enttec"> USB-DMX interfaces (Enttec DMX USB Pro or compatible)</label></legend>
+            <div id="usbList" class="usblist"></div>
+            <p class="hint">Plug it in and tick the box: it is found automatically, and reconnects if it is unplugged. <b>More than 64 lights or two DMX lines?</b> Add an interface per universe: each <i>Automatic</i> one takes a different box (tap <i>Blink</i> to see which is which), or choose the box by name. No driver is needed on a Mac (macOS has the FTDI driver built in); Windows installs it through Windows Update. Not supported: simple "Open DMX" cables and uDMX sticks. Use an Art-Net or sACN node for those.</p>
           </fieldset>
           <fieldset>
             <legend>MIDI from Playback / Ableton</legend>
@@ -628,6 +629,12 @@
     </table>
     <p class="hint">Shortcuts work on every tab, except while typing in a box.</p>
     <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="helpFull">Open the guides</button><button value="ok" class="btn primary">Close</button></div>
+  </form>
+</dialog>
+<dialog id="sheetDialog" class="wide">
+  <form method="dialog">
+    <div id="sheetBody"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="sheetPrint">Print</button><button value="ok" class="btn primary">Close</button></div>
   </form>
 </dialog>
 <dialog id="checkDialog" class="ck-dialog">

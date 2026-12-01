@@ -45,7 +45,7 @@ function beamGeometry() {
 export class Stage3D {
   constructor() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // sharp enough, much less work on Retina
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.canvas = this.renderer.domElement;
     this.canvas.className = 'stage3d-canvas';
@@ -109,13 +109,27 @@ export class Stage3D {
 
     this.setupPointer();
     this.resizeObs = new ResizeObserver(() => this.resize());
+    // Draw only when something changed (the lights, the camera, the rig), not 60 times a second.
+    // A slow heartbeat catches anything that finished loading in the background.
+    this.dirty = true;
+    this.lastRender = 0;
+    this.controls.addEventListener('change', () => this.invalidate());
+    this.transform.addEventListener('change', () => this.invalidate());
     const loop = () => {
       requestAnimationFrame(loop);
       if (!this.canvas.isConnected || document.hidden || !this.canvas.clientWidth) return;
-      this.controls.update();
+      const moved = this.controls.update(); // true while the camera glides after a drag
+      const now = performance.now();
+      if (!moved && !this.dirty && now - this.lastRender < 1000) return;
+      this.dirty = false;
+      this.lastRender = now;
       this.renderer.render(this.scene, this.camera);
     };
     loop();
+  }
+
+  invalidate() {
+    this.dirty = true;
   }
 
   attach(container, mode) {
@@ -399,16 +413,24 @@ export class Stage3D {
 
   // ----- live updates -------------------------------------------------------
   setLive(live) {
+    let changed = false;
     for (const [id, l] of Object.entries(live || {})) {
       const f = this.fixtures.get(id);
       if (!f) continue;
+      // Skip lights that did not change since the last update (most of them, most of the time)
+      const key = `${l.c}|${l.d}|${l.p}|${l.t}|${l.z}|${l.x || ''}`;
+      if (f.liveKey === key) continue;
+      f.liveKey = key;
+      changed = true;
       const wasBlocked = !!f.live.x;
       f.live = { ...f.live, ...l };
       if (!l.x) delete f.live.x;
       this.updateFixture(id);
       if (wasBlocked !== !!f.live.x && !this.selection.has(id)) f.body.material.emissive.setHex(f.live.x ? 0x8a1c1c : 0x000000);
     }
+    if (!changed) return;
     this.assignSpots();
+    this.invalidate();
   }
 
   // Same maths as the server (public/geom.js), so screen warnings match what you see.
@@ -522,4 +544,15 @@ export class Stage3D {
       }
     });
   }
+}
+
+// Anything that changes the scene asks for a new picture
+for (const m of ['attach', 'resize', 'view', 'setWorkLight', 'setHaze', 'setShow', 'buildScreens', 'setSlide', 'applySlide', 'buildStage', 'loadModel', 'buildFixtures', 'updateFixture', 'assignSpots', 'setSelection', 'applySelection', 'selectScreen', 'startAim']) {
+  const fn = Stage3D.prototype[m];
+  if (!fn) continue;
+  Stage3D.prototype[m] = function (...args) {
+    const r = fn.apply(this, args);
+    this.dirty = true;
+    return r;
+  };
 }

@@ -18,8 +18,12 @@ Most churches use **looks + songs + service parts**, and a few **scenes**. The c
 
 On the **Patch** tab, under **Add lights**:
 
-1. Choose the **type** (e.g. *LED par Dim+RGB (4ch)*), how many, a name, the **universe** and the **DMX start address**. Leave the address empty to use the next free one.
-2. **Add.** Each light shows its address (e.g. `1.5` = universe 1, address 5). Set the light itself (its menu or DIP switches) to the same address and the same channel mode.
+1. Choose the **type** (e.g. *LED par Dim+RGB (4ch)*), how many, a name, and the **universe**. Not in the list? Tap **Search thousands of lights by name**: pick yours, tick its mode, and it becomes the type to add.
+2. Under the form you see where they will go *before* you add them, e.g. "4 × 5 channels → universe 1, addresses 21–36". Leave **Start address** empty: they go into free room, never on top of other lights, and carry on in the next universe when one is full.
+3. **Add.** Several lights with one name (e.g. *Front wash*) also become a **group** with that name, ready for faders, colours and effects.
+4. **Address sheet** (above the list) shows what to set on each light: its address, mode (number of channels), the *A001*-style display and which **DIP switches** to turn on. **Print** it for whoever is up the ladder.
+
+If two lights share DMX channels (or a light runs past 512), a warning appears above the list: tap **Fix addresses**. Only the lights in the way move, and you get the sheet for just those, to set them on the lights.
 3. **Arrange stage:** drag each light to where it hangs, as seen from the audience. This is the 2D map used everywhere.
 
 ### Fixture types

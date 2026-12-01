@@ -1,5 +1,5 @@
 // Setup tab: output, network, MIDI, show file, DMX monitor.
-import { on, $, S, act, h, selected, toast } from './core.js';
+import { on, $, S, act, authHeaders, h, selected, toast } from './core.js';
 import { renderOscStatus } from './palette.js';
 import { renderPpStatus } from './propresenter.js';
 import { renderMidiSettings } from './songs.js';
@@ -18,8 +18,6 @@ function renderSettings() {
   f.sacnUnicast.value = s.sacnUnicast || '';
   f.sacnPriority.value = s.sacnPriority;
   f.enttec.checked = s.enttec;
-  f.enttecPort.value = s.enttecPort || '';
-  f.enttecUniverse.value = s.enttecUniverse || 1;
   f.fps.value = s.fps;
   f.tcEnabled.checked = !!s.tcEnabled;
   const inp = s.input || {};
@@ -80,7 +78,7 @@ $('#setForm').addEventListener('submit', async (e) => {
   const settings = {
     artnet: f.artnet.checked, artnetTarget: f.artnetTarget.value, artnetBase: Number(f.artnetBase.value),
     sacn: f.sacn.checked, sacnInterface: f.sacnInterface.value, sacnUnicast: f.sacnUnicast.value, sacnPriority: f.sacnPriority.value,
-    enttec: f.enttec.checked, enttecPort: f.enttecPort.value, enttecUniverse: f.enttecUniverse.value, fps: f.fps.value,
+    enttec: f.enttec.checked, fps: f.fps.value,
     tcEnabled: f.tcEnabled.checked,
     input: { enabled: f.inputEnabled.checked, protocol: f.inputProtocol.value, mode: f.inputMode.value },
     pp: { enabled: f.ppEnabled.checked, host: f.ppHost.value, port: f.ppPort.value, sections: f.ppSections.checked, songs: f.ppSongs.checked, colorMode: f.ppColorMode.value, colorTarget: f.ppColorTarget.value },
@@ -131,17 +129,58 @@ async function pollDmx() {
 
 export { ifaces, renderSettings, renderIfaces, loadInfo, pollDmx };
 
-// USB-DMX status line
+// USB-DMX interfaces: one row per interface (its universe, which box, and whether it is sending)
+let usbDevices = [];
+async function loadUsbDevices() {
+  try {
+    const j = await fetch('/api/usb/devices', { headers: authHeaders() }).then((r) => r.json());
+    usbDevices = j.ok ? j.devices : [];
+  } catch {
+    usbDevices = [];
+  }
+  renderUsbStatus();
+}
+function saveUsb(list) {
+  act('settings.update', { settings: { usb: list } });
+}
 function renderUsbStatus() {
-  const el = $('#usbStatus');
-  if (!el) return;
-  const u = S.usb;
-  const s = S.show && S.show.settings;
-  if (!s || !s.enttec || !u) return (el.textContent = 'Off.');
-  el.style.color = u.state === 'connected' ? 'var(--go-hi)' : u.state === 'searching' ? 'var(--accent)' : '';
-  el.textContent = `● ${u.message}`;
+  const box = $('#usbList');
+  if (!box || !S.show) return;
+  const s = S.show.settings;
+  const list = s.usb || [{ port: '', universe: 1 }];
+  const st = (S.usb && S.usb.list) || [];
+  const universes = [...new Set(S.show.fixtures.map((f) => f.universe))].sort((a, b) => a - b);
+  const rows = list.map((it, i) => {
+    const now = st[i];
+    const dot = !s.enttec ? '' : now && now.state === 'connected' ? 'ok' : 'wait';
+    const dev = h('select', { title: 'Which box', onchange: (e) => saveUsb(list.map((x, j) => (j === i ? { ...x, port: e.target.value } : x))) },
+      h('option', { value: '' }, 'Automatic'),
+      ...usbDevices.map((d) => h('option', { value: d.path, selected: d.path === it.port }, d.name)),
+      ...(it.port && !usbDevices.some((d) => d.path === it.port) ? [h('option', { value: it.port, selected: true }, `${it.port} (not plugged in)`)] : []));
+    const uni = h('input', { type: 'number', min: 1, value: it.universe, style: { width: '70px' }, title: 'Universe this box sends',
+      onchange: (e) => saveUsb(list.map((x, j) => (j === i ? { ...x, universe: Number(e.target.value) || 1 } : x))) });
+    const count = S.show.fixtures.filter((f) => f.universe === it.universe).length;
+    return h('div', { className: 'usbrow' },
+      h('span', { className: `dot ${dot}` }),
+      h('b', {}, `Interface ${i + 1}`),
+      h('label', {}, 'Universe ', uni),
+      dev,
+      h('button', { type: 'button', className: 'btn tiny', title: 'Blink every light on this universe, to see which box drives them', disabled: !count,
+        onclick: () => act('fixture.identify', { fixtures: S.show.fixtures.filter((f) => f.universe === it.universe).map((f) => f.id), seconds: 6 }) }, `Blink its ${count} light${count === 1 ? '' : 's'}`),
+      list.length > 1 ? h('button', { type: 'button', className: 'btn tiny', title: 'Remove this interface', onclick: () => saveUsb(list.filter((_, j) => j !== i)) }, '×') : '',
+      h('small', { className: 'usbmsg' }, s.enttec ? (now ? now.message : '') : 'Off'));
+  });
+  const free = universes.find((u) => !list.some((x) => x.universe === u)) || Math.max(...list.map((x) => x.universe)) + 1;
+  box.replaceChildren(...rows,
+    h('div', { className: 'row wrap', style: { gap: '8px', marginTop: '4px' } },
+      list.length < 8 ? h('button', { type: 'button', className: 'btn small', onclick: () => saveUsb([...list, { port: '', universe: free }]) }, `+ Another interface (universe ${free})`) : '',
+      h('button', { type: 'button', className: 'btn small', onclick: loadUsbDevices }, `↻ Look for boxes${usbDevices.length ? ` (${usbDevices.length} plugged in)` : ''}`)),
+    universes.some((u) => !list.some((x) => x.universe === u)) && !s.artnet && !s.sacn
+      ? h('p', { className: 'hint warn' }, `Lights on universe ${universes.filter((u) => !list.some((x) => x.universe === u)).join(', ')} are not sent by any interface. Add an interface for it, or move those lights.`) : '');
 }
 on('state', renderUsbStatus);
+on('tab', () => S.tab === 'setup' && loadUsbDevices());
+setTimeout(loadUsbDevices, 1500);
 
 // Browsers without Web MIDI (Safari on iPad / Mac): hide the option instead of letting it fail
 if (!navigator.requestMIDIAccess && $('#webMidi')) $('#webMidi').closest('label').hidden = true;

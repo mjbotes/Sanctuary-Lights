@@ -1,7 +1,8 @@
 // Switching tabs.
-import { $, $$, S, act } from './core.js';
+import { $, $$, S, act, emit } from './core.js';
 import { loadInfo } from './setup.js';
 import { place3d } from './view3d.js';
+import { renderTab } from './render.js';
 
 // ----- tabs -------------------------------------------------------------
 $('#tabs').addEventListener('click', (e) => {
@@ -10,6 +11,8 @@ $('#tabs').addEventListener('click', (e) => {
   S.tab = b.dataset.tab;
   $$('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
   $$('.tab').forEach((t) => t.classList.toggle('on', t.id === `tab-${S.tab}`));
+  renderTab();
+  emit('tab', S.tab);
   if (S.tab === 'setup') loadInfo();
   try { localStorage.setItem('tab', S.tab); } catch {}
   b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
